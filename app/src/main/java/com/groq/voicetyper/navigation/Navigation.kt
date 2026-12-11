@@ -10,14 +10,16 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.displayCutoutPadding
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.material3.DrawerDefaults
 import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.ModalDrawerSheet
 import androidx.compose.material3.ModalNavigationDrawer
@@ -26,7 +28,6 @@ import androidx.compose.material3.PermanentNavigationDrawer
 import androidx.compose.material3.rememberDrawerState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.unit.dp
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -63,11 +64,6 @@ import com.groq.voicetyper.ui.SettingsScreen
 import com.groq.voicetyper.ui.SttConfigScreen
 import com.groq.voicetyper.ui.TranscriptionDetailSheet
 import kotlinx.coroutines.launch
-
-// M3 WindowWidthSizeClass Expanded breakpoint: at/above this width the
-// pinned sidebar replaces the modal hamburger drawer (rotation/landscape).
-private val ExpandedWidthBreakpoint = 840.dp
-private val PermanentDrawerWidth = 320.dp
 
 @Composable
 fun FluenceNavHost(
@@ -179,15 +175,8 @@ fun FluenceNavHost(
         easing = FastOutSlowInEasing
     )
 
-    // Adaptive chrome: expanded-width windows (landscape / tablet — M3
-    // ≥840dp breakpoint) pin the sidebar open as a permanent drawer instead
-    // of the modal hamburger sheet. LocalConfiguration recomposes on
-    // rotation, so the right chrome is always showing.
-    val usePermanentDrawer =
-        LocalConfiguration.current.screenWidthDp.dp >= ExpandedWidthBreakpoint
-
     @Composable
-    fun DrawerContent() {
+    fun DrawerContent(usePermanentDrawer: Boolean) {
         // Single app-wide feedback host: one Fluence Snackbar, overlaid
         // above every destination, inset-aware (nav bars + IME). It is a
         // sibling of AnimatedContent (not its content) so it never slides
@@ -327,45 +316,77 @@ fun FluenceNavHost(
     }
 
     val colors = PrecisionTheme.colors
-    if (usePermanentDrawer) {
-        PermanentNavigationDrawer(
-            drawerContent = {
-                PermanentDrawerSheet(
-                    modifier = Modifier.width(PermanentDrawerWidth),
-                    drawerContainerColor = colors.sidebar,
-                ) {
-                    FluenceDrawer(
-                        current = current,
-                        onNavigate = { navigateFromDrawer(it) },
-                        modifier = Modifier.fillMaxSize()
-                    )
-                }
+
+    // Adaptive chrome, measured from the layout constraints the dashboard is
+    // actually laid out in (not LocalConfiguration.screenWidthDp), so the
+    // breakpoint and the sheet width can never describe a different viewport
+    // than the one on screen. Expanded windows (landscape / tablet / desktop,
+    // M3 ≥840dp) pin the sidebar open as a permanent drawer; narrower ones
+    // get a modal hamburger sheet that stays hidden until it is opened.
+    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+        val viewportWidthDp = maxWidth.value
+        val usePermanentDrawer = DrawerLayout.usesPermanentDrawer(viewportWidthDp)
+
+        // Crossing the breakpoint (rotation / resize) swaps the modal sheet
+        // for the pinned sidebar. A sheet left open would otherwise reappear
+        // over the dashboard when the window narrows again.
+        LaunchedEffect(usePermanentDrawer) {
+            if (usePermanentDrawer && drawerState.isOpen) {
+                drawerState.close()
             }
-        ) {
-            DrawerContent()
         }
-    } else {
-        ModalNavigationDrawer(
-            drawerState = drawerState,
-            scrimColor = androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.5f),
-            drawerContent = {
-                androidx.compose.material3.Surface(
-                    modifier = Modifier
-                        .fillMaxHeight()
-                        .fillMaxWidth(0.80f),
-                    color = colors.sidebar,
-                    contentColor = colors.textPrimary,
-                    shape = androidx.compose.foundation.shape.RoundedCornerShape(topEnd = 16.dp, bottomEnd = 16.dp)
-                ) {
-                    FluenceDrawer(
-                        current = current,
-                        onNavigate = { navigateFromDrawer(it) },
-                        modifier = Modifier.fillMaxSize()
-                    )
+
+        if (usePermanentDrawer) {
+            PermanentNavigationDrawer(
+                drawerContent = {
+                    PermanentDrawerSheet(
+                        modifier = Modifier.width(DrawerLayout.PERMANENT_DRAWER_WIDTH_DP.dp),
+                        drawerContainerColor = colors.sidebar,
+                        // FluenceDrawer applies the system-bar insets itself;
+                        // the sheet's own vertical insets would pad the
+                        // pinned sidebar a second time.
+                        windowInsets = WindowInsets(0, 0, 0, 0),
+                    ) {
+                        FluenceDrawer(
+                            current = current,
+                            onNavigate = { navigateFromDrawer(it) },
+                            modifier = Modifier.fillMaxSize()
+                        )
+                    }
                 }
+            ) {
+                DrawerContent(usePermanentDrawer)
             }
-        ) {
-            DrawerContent()
+        } else {
+            // Never wider than the offset Material3 parks a closed sheet at
+            // (−DrawerDefaults.MaximumDrawerWidth), so the closed drawer is
+            // fully off-screen and the dashboard keeps the whole viewport.
+            val modalSheetWidth = DrawerLayout.modalDrawerWidthDp(
+                viewportWidthDp = viewportWidthDp,
+                closedAnchorDp = DrawerDefaults.MaximumDrawerWidth.value,
+            ).dp
+            ModalNavigationDrawer(
+                drawerState = drawerState,
+                scrimColor = androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.5f),
+                drawerContent = {
+                    androidx.compose.material3.Surface(
+                        modifier = Modifier
+                            .fillMaxHeight()
+                            .width(modalSheetWidth),
+                        color = colors.sidebar,
+                        contentColor = colors.textPrimary,
+                        shape = androidx.compose.foundation.shape.RoundedCornerShape(topEnd = 16.dp, bottomEnd = 16.dp)
+                    ) {
+                        FluenceDrawer(
+                            current = current,
+                            onNavigate = { navigateFromDrawer(it) },
+                            modifier = Modifier.fillMaxSize()
+                        )
+                    }
+                }
+            ) {
+                DrawerContent(usePermanentDrawer)
+            }
         }
     }
 }
