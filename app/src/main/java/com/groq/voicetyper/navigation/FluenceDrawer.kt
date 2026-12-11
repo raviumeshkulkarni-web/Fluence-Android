@@ -58,8 +58,10 @@ fun FluenceDrawer(
             .fillMaxHeight()
             .fillMaxWidth()
             .background(colors.sidebar)
-            .statusBarsPadding()
-            .navigationBarsPadding()
+            // One inset pass for both hosts (modal sheet and pinned sidebar):
+            // status + navigation bars, widened to the display cutout so a
+            // landscape camera hole never sits on top of the rows.
+            .windowInsetsPadding(WindowInsets.systemBars.union(WindowInsets.displayCutout))
             .padding(vertical = FluenceSpacing.Md)
     ) {
         // No logo or name at top of hamburger menu expansion as requested
