@@ -924,6 +924,8 @@ private fun offlineModelLabel(context: Context): String {
 private fun isOfflineEngineReady(context: Context): Boolean {
     return when (OfflinePreferences.getEngineType(context)) {
         OfflineEngineType.SENSEVOICE -> ModelAssetManager.isModelReadySync(context)
+        OfflineEngineType.TINYASR_EN_RU_UK ->
+            com.groq.voicetyper.offline.tinyasr.TinyAsrModelManager.isModelReadySync(context)
         OfflineEngineType.MOONSHINE_V2_SMALL_STREAMING ->
             MoonshineV2ModelManager.isModelReadySync(
                 context, MoonshineV2ModelType.SMALL)

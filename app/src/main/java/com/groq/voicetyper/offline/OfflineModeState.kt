@@ -38,15 +38,15 @@ object OfflinePreferences {
 
     /**
      * Returns the selected offline engine type.
-     * Defaults to the recommended Fast (English) model for new users.
+     * Defaults to the recommended Everyday model for new users.
      */
     fun getEngineType(context: Context): OfflineEngineType {
         val saved = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
             .getString(KEY_ENGINE_TYPE, null)
         return try {
-            OfflineEngineType.valueOf(saved ?: OfflineEngineType.MOONSHINE_V2_SMALL_STREAMING.name)
+            OfflineEngineType.valueOf(saved ?: OfflineEngineType.TINYASR_EN_RU_UK.name)
         } catch (_: Exception) {
-            OfflineEngineType.MOONSHINE_V2_SMALL_STREAMING
+            OfflineEngineType.TINYASR_EN_RU_UK
         }
     }
 

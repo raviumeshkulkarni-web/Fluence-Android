@@ -130,6 +130,7 @@ class OfflineTranscriptionPipeline(
     private suspend fun verifyModelIntegrity() {
         val verified = when (engineType) {
             OfflineEngineType.SENSEVOICE -> ModelAssetManager.isModelReady(context)
+            OfflineEngineType.TINYASR_EN_RU_UK -> com.groq.voicetyper.offline.tinyasr.TinyAsrModelManager.isModelReady(context)
             OfflineEngineType.MOONSHINE_V2_SMALL_STREAMING -> com.groq.voicetyper.offline.v2.MoonshineV2ModelManager.isModelReady(context, com.groq.voicetyper.offline.v2.MoonshineV2ModelType.SMALL)
             OfflineEngineType.MOONSHINE_V2_MEDIUM_STREAMING -> com.groq.voicetyper.offline.v2.MoonshineV2ModelManager.isModelReady(context, com.groq.voicetyper.offline.v2.MoonshineV2ModelType.MEDIUM)
         }

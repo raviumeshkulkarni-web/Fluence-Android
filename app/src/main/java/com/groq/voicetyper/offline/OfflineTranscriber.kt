@@ -150,6 +150,7 @@ class OfflineTranscriber(
         fun create(engineType: OfflineEngineType = OfflineEngineType.SENSEVOICE): OfflineTranscriber {
             val engine: RecognizerEngine = when (engineType) {
                 OfflineEngineType.SENSEVOICE -> SherpaRecognizerEngine()
+                OfflineEngineType.TINYASR_EN_RU_UK -> com.groq.voicetyper.offline.tinyasr.TinyAsrRecognizerEngine()
                 OfflineEngineType.MOONSHINE_V2_SMALL_STREAMING,
                 OfflineEngineType.MOONSHINE_V2_MEDIUM_STREAMING -> {
                     throw IllegalArgumentException("Streaming engine $engineType cannot be created as a batch OfflineTranscriber")

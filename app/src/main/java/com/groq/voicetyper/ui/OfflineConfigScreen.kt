@@ -51,6 +51,7 @@ import androidx.compose.ui.unit.dp
 import com.groq.voicetyper.offline.ModelAssetManager
 import com.groq.voicetyper.offline.OfflineEngineType
 import com.groq.voicetyper.offline.OfflinePreferences
+import com.groq.voicetyper.offline.tinyasr.TinyAsrModelManager
 import com.groq.voicetyper.offline.v2.MoonshineV2ModelManager
 import com.groq.voicetyper.offline.v2.MoonshineV2ModelType
 import com.groq.voicetyper.SettingsDivider
@@ -74,7 +75,7 @@ fun OfflineConfigScreen(
     val coroutineScope = rememberCoroutineScope()
 
     var offlineEnabled by remember { mutableStateOf(false) }
-    var selectedEngineType by remember { mutableStateOf(OfflineEngineType.MOONSHINE_V2_SMALL_STREAMING) }
+    var selectedEngineType by remember { mutableStateOf(OfflineEngineType.TINYASR_EN_RU_UK) }
 
     // Multilingual (SenseVoice)
     var modelReady by remember { mutableStateOf(false) }
@@ -96,6 +97,13 @@ fun OfflineConfigScreen(
     var v2MediumVerifying by remember { mutableStateOf(true) }
     var v2MediumSize by remember { mutableStateOf(0L) }
     val v2MediumDownloadProgress by MoonshineV2ModelManager.getProgress(MoonshineV2ModelType.MEDIUM).collectAsState()
+
+    // Compact (Multilingual) - Telegram TinyASR en-ru-uk
+    var tinyAsrReady by remember { mutableStateOf(false) }
+    var tinyAsrCorrupt by remember { mutableStateOf(false) }
+    var tinyAsrVerifying by remember { mutableStateOf(true) }
+    var tinyAsrSize by remember { mutableStateOf(0L) }
+    val tinyAsrDownloadProgress by TinyAsrModelManager.progress.collectAsState()
 
     LaunchedEffect(Unit) {
         offlineEnabled = OfflinePreferences.isOfflineModeEnabled(context)
@@ -119,6 +127,12 @@ fun OfflineConfigScreen(
         v2MediumReady = MoonshineV2ModelManager.isModelReady(context, MoonshineV2ModelType.MEDIUM)
         v2MediumCorrupt = !v2MediumReady && MoonshineV2ModelManager.isModelReadySync(context, MoonshineV2ModelType.MEDIUM)
         v2MediumVerifying = false
+
+        tinyAsrSize = TinyAsrModelManager.getModelSizeOnDisk(context)
+        tinyAsrVerifying = true
+        tinyAsrReady = TinyAsrModelManager.isModelReady(context)
+        tinyAsrCorrupt = !tinyAsrReady && tinyAsrSize > 0L
+        tinyAsrVerifying = false
     }
 
     LaunchedEffect(downloadProgress.state) {
@@ -154,6 +168,17 @@ fun OfflineConfigScreen(
         }
     }
 
+    LaunchedEffect(tinyAsrDownloadProgress.state) {
+        if (tinyAsrDownloadProgress.state == TinyAsrModelManager.DownloadState.COMPLETED) {
+            tinyAsrReady = true
+            tinyAsrCorrupt = false
+            tinyAsrSize = TinyAsrModelManager.getModelSizeOnDisk(context)
+        } else if (tinyAsrDownloadProgress.state == TinyAsrModelManager.DownloadState.IDLE) {
+            tinyAsrReady = TinyAsrModelManager.isModelReadySync(context)
+            tinyAsrSize = TinyAsrModelManager.getModelSizeOnDisk(context)
+        }
+    }
+
     Box(
         modifier = modifier
             .fillMaxSize()
@@ -183,6 +208,7 @@ fun OfflineConfigScreen(
                     onCheckedChange = { checked ->
                         val selectedModelReady = when (selectedEngineType) {
                             OfflineEngineType.SENSEVOICE -> modelReady
+                            OfflineEngineType.TINYASR_EN_RU_UK -> tinyAsrReady
                             OfflineEngineType.MOONSHINE_V2_SMALL_STREAMING -> v2SmallReady
                             OfflineEngineType.MOONSHINE_V2_MEDIUM_STREAMING -> v2MediumReady
                         }
@@ -203,11 +229,26 @@ fun OfflineConfigScreen(
             )
             SettingsJointCard {
                 ModelOptionCard(
+                    title = "Everyday",
+                    description = "Ultra-fast without compromising accuracy. Built for everyday English dictation.",
+                    speedLevel = 5f,
+                    accuracyLevel = 4.5f,
+                    recommended = true,
+                    isSelected = selectedEngineType == OfflineEngineType.TINYASR_EN_RU_UK,
+                    onSelect = {
+                        selectedEngineType = OfflineEngineType.TINYASR_EN_RU_UK
+                        OfflinePreferences.setEngineType(context, OfflineEngineType.TINYASR_EN_RU_UK)
+                    }
+                )
+
+                SettingsDivider()
+
+                ModelOptionCard(
                     title = "Fast (English)",
                     description = "Quick, reliable English dictation for everyday use.",
-                    speedLevel = 4,
-                    accuracyLevel = 4,
-                    recommended = true,
+                    speedLevel = 4f,
+                    accuracyLevel = 4f,
+                    recommended = false,
                     isSelected = selectedEngineType == OfflineEngineType.MOONSHINE_V2_SMALL_STREAMING,
                     onSelect = {
                         selectedEngineType = OfflineEngineType.MOONSHINE_V2_SMALL_STREAMING
@@ -220,8 +261,8 @@ fun OfflineConfigScreen(
                 ModelOptionCard(
                     title = "Fast (Multilingual)",
                     description = "Dictate in many languages with fast, on-device transcription.",
-                    speedLevel = 5,
-                    accuracyLevel = 3,
+                    speedLevel = 5f,
+                    accuracyLevel = 3f,
                     recommended = false,
                     isSelected = selectedEngineType == OfflineEngineType.SENSEVOICE,
                     onSelect = {
@@ -235,8 +276,8 @@ fun OfflineConfigScreen(
                 ModelOptionCard(
                     title = "Pro (English)",
                     description = "Our most accurate English model. Ideal when every word matters. Slightly slower to respond.",
-                    speedLevel = 2,
-                    accuracyLevel = 5,
+                    speedLevel = 2f,
+                    accuracyLevel = 5f,
                     recommended = false,
                     isSelected = selectedEngineType == OfflineEngineType.MOONSHINE_V2_MEDIUM_STREAMING,
                     onSelect = {
@@ -252,6 +293,42 @@ fun OfflineConfigScreen(
                 description = "Download and manage offline voice recognition models on this device"
             )
             SettingsJointCard {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(FluenceSpacing.Base)
+                ) {
+                    ModelDownloadCard(
+                        title = "Everyday",
+                        sizeEstimate = "~35 MB",
+                        isReady = tinyAsrReady,
+                        isVerifying = tinyAsrVerifying,
+                        isCorrupt = tinyAsrCorrupt,
+                        diskSize = tinyAsrSize,
+                        downloadState = tinyAsrDownloadProgress.state.name,
+                        bytesDownloaded = tinyAsrDownloadProgress.bytesDownloaded,
+                        totalBytes = tinyAsrDownloadProgress.totalBytes,
+                        errorMessage = tinyAsrDownloadProgress.errorMessage,
+                        onDownload = { coroutineScope.launch { TinyAsrModelManager.downloadModel(context) } },
+                        onCancel = { TinyAsrModelManager.cancelDownload() },
+                        onDelete = {
+                            coroutineScope.launch {
+                                TinyAsrModelManager.deleteModel(context)
+                                tinyAsrReady = false
+                                tinyAsrCorrupt = false
+                                tinyAsrSize = 0
+                                if (selectedEngineType == OfflineEngineType.TINYASR_EN_RU_UK) {
+                                    offlineEnabled = false
+                                    OfflinePreferences.setOfflineModeEnabled(context, false)
+                                }
+                                FeedbackBus.show("Everyday model deleted.")
+                            }
+                        }
+                    )
+                }
+
+                SettingsDivider()
+
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -368,8 +445,8 @@ fun OfflineConfigScreen(
 private fun ModelOptionCard(
     title: String,
     description: String,
-    speedLevel: Int,
-    accuracyLevel: Int,
+    speedLevel: Float,
+    accuracyLevel: Float,
     recommended: Boolean,
     isSelected: Boolean,
     onSelect: () -> Unit
@@ -448,12 +525,17 @@ private fun ModelOptionCard(
 }
 
 @Composable
-private fun MetricBar(label: String, level: Int, maxLevel: Int = 5) {
+private fun MetricBar(label: String, level: Float, maxLevel: Int = 5) {
     val colors = PrecisionTheme.colors
-    val safeLevel = level.coerceIn(0, maxLevel)
+    val safeLevel = level.coerceIn(0f, maxLevel.toFloat())
+    val formattedLevel = if (safeLevel % 1f == 0f) {
+        safeLevel.toInt().toString()
+    } else {
+        safeLevel.toString()
+    }
     Row(
         verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier.semantics { contentDescription = "$label $safeLevel out of $maxLevel" }
+        modifier = Modifier.semantics { contentDescription = "$label $formattedLevel out of $maxLevel" }
     ) {
         Text(
             text = label,
@@ -463,13 +545,23 @@ private fun MetricBar(label: String, level: Int, maxLevel: Int = 5) {
         )
         Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
             repeat(maxLevel) { index ->
+                val fillFraction = (safeLevel - index).coerceIn(0f, 1f)
                 Box(
                     modifier = Modifier
                         .width(14.dp)
                         .height(6.dp)
                         .clip(CircleShape)
-                        .background(if (index < safeLevel) colors.success else colors.outlineSubtle)
-                )
+                        .background(colors.outlineSubtle)
+                ) {
+                    if (fillFraction > 0f) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth(fillFraction)
+                                .height(6.dp)
+                                .background(colors.success)
+                        )
+                    }
+                }
             }
         }
     }

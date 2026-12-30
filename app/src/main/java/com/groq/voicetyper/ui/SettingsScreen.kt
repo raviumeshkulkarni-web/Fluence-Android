@@ -579,6 +579,8 @@ fun SettingsScreen(
 private fun offlineModelReady(context: Context): Boolean {
     return when (OfflinePreferences.getEngineType(context)) {
         OfflineEngineType.SENSEVOICE -> ModelAssetManager.isModelReadySync(context)
+        OfflineEngineType.TINYASR_EN_RU_UK ->
+            com.groq.voicetyper.offline.tinyasr.TinyAsrModelManager.isModelReadySync(context)
         OfflineEngineType.MOONSHINE_V2_SMALL_STREAMING ->
             com.groq.voicetyper.offline.v2.MoonshineV2ModelManager.isModelReadySync(
                 context, com.groq.voicetyper.offline.v2.MoonshineV2ModelType.SMALL)

@@ -2,6 +2,7 @@ package com.groq.voicetyper.offline
 
 enum class OfflineEngineType(val displayName: String) {
     SENSEVOICE("Fast (Multilingual)"),
+    TINYASR_EN_RU_UK("Everyday"),
     MOONSHINE_V2_SMALL_STREAMING("Fast (English)"),
     MOONSHINE_V2_MEDIUM_STREAMING("Pro (English)");
 

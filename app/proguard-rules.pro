@@ -57,6 +57,15 @@
     native <methods>;
 }
 
+# --- TinyASR (offline JNI) ---
+# The native lib binds via name-mangled JNI symbols (Java_com_groq_voicetyper_offline_tinyasr_TinyAsrNative_*),
+# so this class and its native method names must survive R8 — same pattern as Moonshine.
+-keep class com.groq.voicetyper.offline.tinyasr.TinyAsrNative { *; }
+-keepclassmembers class com.groq.voicetyper.offline.tinyasr.TinyAsrNative { *; }
+-keepclasseswithmembernames class com.groq.voicetyper.offline.tinyasr.TinyAsrNative {
+    native <methods>;
+}
+
 
 # --- General ---
 # Keep annotations

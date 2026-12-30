@@ -282,6 +282,7 @@ object TranscriptionSessionManager {
     private fun isEngineModelReady(context: Context, engineType: OfflineEngineType): Boolean {
         return when (engineType) {
             OfflineEngineType.SENSEVOICE -> ModelAssetManager.isModelReadySync(context)
+            OfflineEngineType.TINYASR_EN_RU_UK -> com.groq.voicetyper.offline.tinyasr.TinyAsrModelManager.isModelReadySync(context)
             OfflineEngineType.MOONSHINE_V2_SMALL_STREAMING -> com.groq.voicetyper.offline.v2.MoonshineV2ModelManager.isModelReadySync(context, com.groq.voicetyper.offline.v2.MoonshineV2ModelType.SMALL)
             OfflineEngineType.MOONSHINE_V2_MEDIUM_STREAMING -> com.groq.voicetyper.offline.v2.MoonshineV2ModelManager.isModelReadySync(context, com.groq.voicetyper.offline.v2.MoonshineV2ModelType.MEDIUM)
         }
@@ -290,6 +291,7 @@ object TranscriptionSessionManager {
     private fun getModelDir(context: Context, engineType: OfflineEngineType): File {
         return when (engineType) {
             OfflineEngineType.SENSEVOICE -> ModelAssetManager.getModelDir(context)
+            OfflineEngineType.TINYASR_EN_RU_UK -> com.groq.voicetyper.offline.tinyasr.TinyAsrModelManager.getModelDir(context)
             OfflineEngineType.MOONSHINE_V2_SMALL_STREAMING -> com.groq.voicetyper.offline.v2.MoonshineV2ModelManager.getModelDir(context, com.groq.voicetyper.offline.v2.MoonshineV2ModelType.SMALL)
             OfflineEngineType.MOONSHINE_V2_MEDIUM_STREAMING -> com.groq.voicetyper.offline.v2.MoonshineV2ModelManager.getModelDir(context, com.groq.voicetyper.offline.v2.MoonshineV2ModelType.MEDIUM)
         }
@@ -298,6 +300,7 @@ object TranscriptionSessionManager {
     private fun getModelName(engineType: OfflineEngineType): String {
         return when (engineType) {
             OfflineEngineType.SENSEVOICE -> "sensevoice-small"
+            OfflineEngineType.TINYASR_EN_RU_UK -> "tinyasr-en-ru-uk"
             OfflineEngineType.MOONSHINE_V2_SMALL_STREAMING -> "moonshine-v2-small-streaming"
             OfflineEngineType.MOONSHINE_V2_MEDIUM_STREAMING -> "moonshine-v2-medium-streaming"
         }

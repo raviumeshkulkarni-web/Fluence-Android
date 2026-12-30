@@ -105,6 +105,7 @@ object FluenceQuickControls {
     ): OfflineEngineType? {
         if (isReady(preferred)) return preferred
         val fallbackOrder = listOf(
+            OfflineEngineType.TINYASR_EN_RU_UK,
             OfflineEngineType.MOONSHINE_V2_SMALL_STREAMING,
             OfflineEngineType.MOONSHINE_V2_MEDIUM_STREAMING,
             OfflineEngineType.SENSEVOICE
@@ -116,6 +117,8 @@ object FluenceQuickControls {
         val appCtx = context.applicationContext
         return when (engine) {
             OfflineEngineType.SENSEVOICE -> ModelAssetManager.isModelReadySync(appCtx)
+            OfflineEngineType.TINYASR_EN_RU_UK ->
+                com.groq.voicetyper.offline.tinyasr.TinyAsrModelManager.isModelReadySync(appCtx)
             OfflineEngineType.MOONSHINE_V2_SMALL_STREAMING ->
                 MoonshineV2ModelManager.isModelReadySync(appCtx, MoonshineV2ModelType.SMALL)
             OfflineEngineType.MOONSHINE_V2_MEDIUM_STREAMING ->

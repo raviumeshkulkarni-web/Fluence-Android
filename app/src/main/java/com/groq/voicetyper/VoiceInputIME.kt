@@ -676,6 +676,8 @@ class VoiceInputIME : InputMethodService(), LifecycleOwner, ViewModelStoreOwner,
     private fun isOfflineModelReady(): Boolean {
         return when (OfflinePreferences.getEngineType(this)) {
             OfflineEngineType.SENSEVOICE -> ModelAssetManager.isModelReadySync(this)
+            OfflineEngineType.TINYASR_EN_RU_UK ->
+                com.groq.voicetyper.offline.tinyasr.TinyAsrModelManager.isModelReadySync(this)
             OfflineEngineType.MOONSHINE_V2_SMALL_STREAMING ->
                 com.groq.voicetyper.offline.v2.MoonshineV2ModelManager.isModelReadySync(
                     this, com.groq.voicetyper.offline.v2.MoonshineV2ModelType.SMALL)
